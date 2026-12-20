@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FitFirst — Try before you buy</title>
+<style>body{font-family:system-ui;margin:0;background:#111827;color:#f9fafb}main{max-width:980px;margin:auto;padding:24px}
+.card{background:#1f2937;border-radius:16px;padding:20px;margin:16px 0}button{background:#f59e0b;border:0;padding:12px 20px;border-radius:10px;font-weight:700;cursor:pointer}
+select,input{padding:10px;border-radius:8px;width:100%;margin:6px 0;box-sizing:border-box}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}img{max-width:100%;border-radius:12px}.badge{background:#374151;padding:4px 10px;border-radius:99px}
+#stage{position:relative;min-height:320px;background:linear-gradient(160deg,#334155,#0f172a);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.look{display:inline-block;background:#374151;margin:6px;padding:10px;border-radius:10px}</style></head>
+<body><main>
+<h1>FitFirst <span class="badge" id="mode">loading…</span></h1>
+<p>See it on you before you buy. Pick an occasion, compare garments side by side in your lookbook, and check fit/return-risk guidance — powered by the Clothsy AI try-on API.</p>
+<div class="grid">
+<section class="card"><h2>1. Your photo</h2>
+<p>Use a generated adult model image or your own photo with consent. No minors. AI-generated results are labelled.</p>
+<label>Person image URL (HTTPS, live mode)<input id="person" placeholder="https://…/person.jpg"></label>
+<label>Garment image URL (HTTPS, live mode)<input id="garmentUrl" placeholder="https://…/garment.jpg"></label>
+<label><input type="checkbox" id="adult" style="width:auto"> Person is an adult</label><br>
+<label><input type="checkbox" id="consent" style="width:auto"> I have consent / rights to use both images</label>
+<h2>2. Occasion</h2><select id="occ"><option value="">Any</option><option>casual</option><option>work</option><option>event</option><option>travel</option></select>
+<h2>3. Garment</h2><select id="garment"></select><p id="fit"></p>
+<button id="go">Try it on</button> <button id="save">Save to lookbook</button><p id="msg" role="status"></p></section>
+<section class="card"><h2>Result</h2><div id="stage">Your try-on appears here.<br><small>Mock mode shows a clearly labelled simulation — never a fake Clothsy render.</small></div>
+<h2>Lookbook (compare)</h2><div id="looks">No looks saved yet.</div></section>
+</div></main>
+<script>
+let items=[],last=null;
+async function load(){const r=await(await fetch('/api/catalog')).json();items=r.items;
+document.getElementById('mode').textContent=r.mode==='live'?'LIVE · Clothsy API':'MOCK MODE (no key yet)';
+render();}
+function render(){const occ=document.getElementById('occ').value,sel=document.getElementById('garment');
+sel.innerHTML=items.filter(i=>!occ||i.occasion.includes(occ)).map(i=>`<option value="${i.id}">${i.title} — $${i.price}</option>`).join('');fit();}
+function fit(){const i=items.find(x=>x.id===document.getElementById('garment').value);if(i)
+document.getElementById('fit').textContent=`Fit: ${i.fit} · Sizes ${i.sizes} · Return risk: ${i.return_risk}`;}
+document.getElementById('occ').onchange=render;document.getElementById('garment').onchange=fit;
+document.getElementById('go').onclick=async()=>{const msg=document.getElementById('msg');msg.textContent='Working… (live try-ons usually <30s)';
+const body={garmentId:document.getElementById('garment').value,personImageUrl:document.getElementById('person').value,
+garmentImageUrl:document.getElementById('garmentUrl').value,adult:document.getElementById('adult').checked,consent:document.getElementById('consent').checked};
+const r=await fetch('/api/tryon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const d=await r.json();last=d;
+if(!r.ok){msg.textContent='⚠ '+(d.error||'failed');return;}
+msg.textContent=d.message||('Status: '+d.status);
+document.getElementById('stage').innerHTML=d.resultUrl?`<img alt="AI-generated try-on result" src="${d.resultUrl}">`:
+`<div><div style="font-size:64px">👕</div><b>${d.garment.title}</b><br>MOCK SIMULATION — set CLOTHSY_API_KEY for a real Clothsy render.<br>Fit: ${d.garment.fit} · ${d.garment.return_risk}</div>`;};
+document.getElementById('save').onclick=()=>{if(!last||!last.garment)return;
+const el=document.getElementById('looks');if(el.textContent.startsWith('No looks'))el.innerHTML='';
+el.innerHTML+=`<span class="look">${last.garment.title}<br>$${last.garment.price} · ${last.garment.fit}</span>`;};
+load();
+</script></body></html>
