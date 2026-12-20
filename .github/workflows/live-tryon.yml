@@ -1,0 +1,46 @@
+name: Live try-on check
+on: workflow_dispatch
+jobs:
+  tryon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Clothsy try-on
+        env:
+          CLOTHSY_API_KEY: ${{ secrets.CLOTHSY_API_KEY }}
+        run: |
+          python3 - << 'PY'
+          import json, os, time, urllib.request, uuid
+          API="https://api.clothsyai.fabricvton.com/api/v1"
+          KEY=os.environ["CLOTHSY_API_KEY"].strip()
+          print("key length:", len(KEY), "prefix ok:", KEY.startswith("clothsy_live_"))
+          def call(method, path, body=None):
+              req=urllib.request.Request(API+path, method=method,
+                  data=json.dumps(body).encode() if body else None,
+                  headers={"Authorization": f"Bearer {KEY}", "Content-Type":"application/json",
+                           "Idempotency-Key": str(uuid.uuid4())})
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      return r.status, json.loads(r.read() or b"{}")
+              except urllib.error.HTTPError as e:
+                  return e.code, json.loads(e.read() or b"{}")
+          code, body = call("POST","/tryons",{
+              "personImageUrl":"https://raw.githubusercontent.com/eagizoku-netizen/fitfirst/main/evidence/person-generated.jpg",
+              "garmentImageUrl":"https://raw.githubusercontent.com/eagizoku-netizen/fitfirst/main/evidence/garment-generated.jpg",
+              "title":"Generated sample try-on","consent":True})
+          print("create:", code, json.dumps(body)[:500])
+          tid=body.get("id")
+          if tid:
+              for _ in range(36):
+                  time.sleep(2.5)
+                  code, body = call("GET", f"/tryons/{tid}")
+                  if body.get("status") in ("success","failed"): break
+              print("final:", code, json.dumps(body)[:1000])
+              with open("tryon-result.json","w") as f: json.dump(body,f)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tryon-result
+          path: tryon-result.json
+          if-no-files-found: ignore
