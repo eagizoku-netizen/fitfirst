@@ -28,11 +28,12 @@ No dependencies (Python 3 stdlib only).
 - Sample inputs are AI-generated (fictional adult person + plain garment,
   no brands) in `evidence/person-generated.jpg` and `evidence/garment-generated.jpg`,
   so no real person's photo or consent is involved.
-- A live try-on call was attempted on 2026-12-20 and returned
-  `401 INVALID_API_KEY` from the stored credential, so no credit was consumed
-  and no live result is claimed yet. The key must be re-registered before the
-  live evidence run; this README will be updated with the real `resultUrl`
-  evidence (try-on id, status, result image) once that succeeds.
+- A live try-on succeeded on 2026-12-20 via GitHub Actions
+  (run 50573659548, "Live try-on check"): try-on id
+  `55f2876c-1a55-4f4c-94f5-8d904ff6f0d4`, status `success`, 1 credit consumed.
+  The real Clothsy result is saved as `evidence/live-result-1.jpg`
+  (832x1248) and shown in the demo video. The API key was supplied only
+  through a GitHub Actions secret and never appears in this repository.
 - Mock-mode checks pass: `/api/health`, index 200, consent gate 422,
   mock try-on 200 with explicit MOCK labelling.
 
