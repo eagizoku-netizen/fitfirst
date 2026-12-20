@@ -25,8 +25,9 @@ No dependencies (Python 3 stdlib only).
 
 ## Live verification status (2026-12-20)
 
-- Sample inputs prepared from Unsplash (free licence): full-body person photo
-  and flat garment photos in `evidence/`.
+- Sample inputs are AI-generated (fictional adult person + plain garment,
+  no brands) in `evidence/person-generated.jpg` and `evidence/garment-generated.jpg`,
+  so no real person's photo or consent is involved.
 - A live try-on call was attempted on 2026-12-20 and returned
   `401 INVALID_API_KEY` from the stored credential, so no credit was consumed
   and no live result is claimed yet. The key must be re-registered before the
@@ -38,6 +39,6 @@ No dependencies (Python 3 stdlib only).
 ## Demo
 
 - Video: see GitHub Releases (animated, English narration, burned-in subtitles).
-- Sample person/garment images: Unsplash. No real customer photos are used.
+- Sample person/garment images are AI-generated. No real customer photos are used.
 
 License: MIT.
